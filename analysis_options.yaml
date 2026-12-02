@@ -1,0 +1,17 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+  errors:
+    # منع ترك أي استيراد أو متغيّر غير مستخدم داخل الكود.
+    unused_import: warning
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    prefer_final_locals: true
+    require_trailing_commas: true
+    avoid_print: true
+    directives_ordering: true

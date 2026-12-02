@@ -1,0 +1,247 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/error/app_failure.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/month_range.dart';
+import '../../../../core/widgets/app_empty_view.dart';
+import '../../../../core/widgets/async_view.dart';
+import '../../../../core/widgets/month_selector.dart';
+import '../../../floors/domain/entities/floor.dart';
+import '../../../floors/domain/entities/floor_monthly_summary.dart';
+import '../../../floors/presentation/providers/floors_providers.dart';
+import '../../../floors/presentation/screens/floor_screen.dart';
+import '../../../floors/presentation/widgets/floor_massing_tile.dart';
+import '../../domain/entities/building.dart';
+import '../providers/building_month_provider.dart';
+
+/// مجسّم العمارة: الطوابق فوق بعضها مع ملخص كل طابق للشهر المختار.
+class BuildingMassingScreen extends ConsumerWidget {
+  const BuildingMassingScreen({super.key, required this.building});
+
+  final Building building;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = ref.watch(buildingMonthProvider);
+    final floorsAsync = ref.watch(buildingFloorsProvider(building.id));
+    final summariesAsync = ref.watch(
+      floorSummariesProvider((buildingId: building.id, month: month)),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(building.name)),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          children: [
+            MonthSelector(
+              month: month,
+              onPrevious: () =>
+                  ref.read(buildingMonthProvider.notifier).previous(),
+              onNext: () => ref.read(buildingMonthProvider.notifier).next(),
+            ),
+            const SizedBox(height: 10),
+            const _ProgressLegend(),
+            if (summariesAsync.isLoading) ...[
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(minHeight: 2),
+            ],
+            if (summariesAsync.hasError) ...[
+              const SizedBox(height: 10),
+              _InlineError(
+                message: messageOf(summariesAsync.error!),
+                onRetry: () => ref.invalidate(
+                  floorSummariesProvider((buildingId: building.id, month: month)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Expanded(
+              child: AsyncView<List<Floor>>(
+                value: floorsAsync,
+                onRetry: () =>
+                    ref.invalidate(buildingFloorsProvider(building.id)),
+                builder: (context, floors) {
+                  if (floors.isEmpty) {
+                    return const AppEmptyView(
+                      icon: Icons.layers_clear_outlined,
+                      title: AppStrings.noFloors,
+                    );
+                  }
+
+                  // عند فشل الملخصات نعرض الطوابق رمادية بدل حجب الشاشة.
+                  final summaries =
+                      summariesAsync.value ??
+                      const <String, FloorMonthlySummary>{};
+
+                  return _FloorsStack(
+                    floors: floors,
+                    summaries: summaries,
+                    month: month,
+                    buildingName: building.name,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// الطوابق مرصوصة من الأعلى (آخر طابق) إلى الأسفل (الأرضي).
+class _FloorsStack extends StatelessWidget {
+  const _FloorsStack({
+    required this.floors,
+    required this.summaries,
+    required this.month,
+    required this.buildingName,
+  });
+
+  final List<Floor> floors;
+  final Map<String, FloorMonthlySummary> summaries;
+  final MonthRange month;
+  final String buildingName;
+
+  @override
+  Widget build(BuildContext context) {
+    const spacing = 6.0;
+    const minTileHeight = 74.0;
+
+    final ordered = floors.reversed.toList();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available =
+            constraints.maxHeight - spacing * (ordered.length - 1);
+        final tileHeight = math.max(minTileHeight, available / ordered.length);
+
+        return SingleChildScrollView(
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < ordered.length; index++) ...[
+                  if (index > 0) const SizedBox(height: spacing),
+                  SizedBox(
+                    height: tileHeight,
+                    child: FloorMassingTile(
+                      floor: ordered[index],
+                      summary:
+                          summaries[ordered[index].id] ??
+                          FloorMonthlySummary.empty(
+                            ordered[index].id,
+                            ordered[index].number,
+                          ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => FloorScreen(
+                            floor: ordered[index],
+                            buildingName: buildingName,
+                            month: month,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// مفتاح الألوان: من الرمادي (لا يوجد عمل) إلى الأخضر الغامق (إنجاز عالٍ).
+class _ProgressLegend extends StatelessWidget {
+  const _ProgressLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    return Row(
+      children: [
+        Text(AppStrings.noWork, style: style),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            height: 8,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              gradient: const LinearGradient(
+                begin: Alignment.centerRight,
+                end: Alignment.centerLeft,
+                colors: [
+                  AppColors.progressNone,
+                  AppColors.progressLight,
+                  AppColors.progressDark,
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(AppStrings.highProgress, style: style),
+      ],
+    );
+  }
+}
+
+class _InlineError extends StatelessWidget {
+  const _InlineError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 18,
+            color: AppColors.danger,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.danger,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            child: const Text(AppStrings.retry),
+          ),
+        ],
+      ),
+    );
+  }
+}
