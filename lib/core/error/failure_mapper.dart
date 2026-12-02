@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants/app_strings.dart';
@@ -9,7 +11,11 @@ import 'app_failure.dart';
 AppFailure mapError(Object error) {
   if (error is AppFailure) return error;
 
-  if (error is SocketException) {
+  // أخطاء الشبكة تصل بأشكال مختلفة حسب الطبقة التي فشلت.
+  // تمييزها ضروري: المستودعات تعتمد عليه للرجوع إلى النسخة المحلية.
+  if (error is SocketException ||
+      error is ClientException ||
+      error is TimeoutException) {
     return AppFailure(
       AppStrings.networkError,
       kind: FailureKind.network,

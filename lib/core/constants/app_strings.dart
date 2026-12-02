@@ -15,6 +15,8 @@ class AppStrings {
   static const String offlineBanner = 'لا يوجد اتصال بالإنترنت — التعديلات تُحفظ محلياً';
   static const String unsynced = 'غير مزامن';
   static const String synced = 'تمت المزامنة';
+  static const String syncNow = 'مزامنة الآن';
+  static const String syncInProgress = 'جارٍ المزامنة...';
 
   // تسجيل الدخول
   static const String login = 'تسجيل الدخول';

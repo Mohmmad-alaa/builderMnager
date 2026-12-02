@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/error/app_failure.dart';
+import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../providers/auth_providers.dart';
 
@@ -47,6 +50,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             password: _passwordController.text,
           );
       // لا حاجة للتنقّل: AuthGate يستمع لحالة الجلسة ويبدّل الشاشة.
+      // نبدأ المزامنة فور الدخول لتجهيز النسخة المحلية.
+      unawaited(ref.read(syncControllerProvider.notifier).run());
     } catch (error) {
       if (mounted) setState(() => _errorMessage = messageOf(error));
     } finally {

@@ -50,11 +50,25 @@ class ReportsRemoteDataSource {
     return row == null ? null : DailyReportModel.fromJson(row);
   }
 
+  /// كل تقارير المستخدم مع عمالها وصورها — للمزامنة.
+  Future<List<DailyReportModel>> fetchAll() async {
+    final rows = await _client
+        .from(_reports)
+        .select(_select)
+        .order('report_date', ascending: false);
+
+    return rows.map(DailyReportModel.fromJson).toList();
+  }
+
   /// إضافة أو تعديل اعتماداً على قيد التفرّد (floor_id, report_date).
+  ///
+  /// نُرسل المعرّف المولّد محلياً حتى يبقى نفس المعرّف في الجهاز والخادم،
+  /// فلا نحتاج إلى إعادة ربط العمال والصور بعد الرفع.
   Future<String> upsertReport(ReportInput input) async {
     final row = await _client
         .from(_reports)
         .upsert({
+          if (input.id != null) 'id': input.id,
           'floor_id': input.floorId,
           'report_date': input.date.isoDate,
           'work_done': input.workDone,

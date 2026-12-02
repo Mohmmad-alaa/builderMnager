@@ -23,6 +23,17 @@ class FloorsRemoteDataSource {
     return rows.map(FloorModel.fromJson).toList();
   }
 
+  /// كل طوابق المستخدم في طلب واحد — للمزامنة.
+  /// سياسة RLS تحدّ النتائج تلقائياً بعمارات المستخدم.
+  Future<List<FloorModel>> fetchAll() async {
+    final rows = await _client
+        .from(_floorsTable)
+        .select()
+        .order('number', ascending: true);
+
+    return rows.map(FloorModel.fromJson).toList();
+  }
+
   Future<List<FloorMonthlySummaryModel>> fetchMonthlySummary({
     required String buildingId,
     required MonthRange month,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/config/app_config.dart';
 import 'core/constants/app_strings.dart';
+import 'core/sync/sync_scope.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_error_view.dart';
 import 'core/widgets/app_loading.dart';
@@ -20,22 +21,24 @@ class BuildReportsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppStrings.appTitle,
-      debugShowCheckedModeBanner: false,
+    return SyncScope(
+      child: MaterialApp(
+        title: AppStrings.appTitle,
+        debugShowCheckedModeBanner: false,
 
-      // العربية فقط. اختيار اللغة العربية يجعل الاتجاه RTL تلقائياً
-      // في كل الشاشات والحوارات والقوائم.
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+        // العربية فقط. اختيار اللغة العربية يجعل الاتجاه RTL تلقائياً
+        // في كل الشاشات والحوارات والقوائم.
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
 
-      theme: AppTheme.light(),
-      home: _AuthGate(startupError: startupError),
+        theme: AppTheme.light(),
+        home: _AuthGate(startupError: startupError),
+      ),
     );
   }
 }
