@@ -10,7 +10,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
   static const String fileName = 'build_reports.db';
 
   /// `factory` و`path` اختياريان للاختبارات (sqflite_common_ffi).
@@ -29,6 +29,15 @@ class AppDatabase {
         onCreate: (db, version) async {
           for (final statement in _schema) {
             await db.execute(statement);
+          }
+        },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          // الإصدار 2: دعم الأقبية (طوابق بأرقام سالبة).
+          if (oldVersion < 2) {
+            await db.execute(
+              'ALTER TABLE buildings ADD COLUMN basements_count '
+              'INTEGER NOT NULL DEFAULT 0',
+            );
           }
         },
       ),
@@ -62,6 +71,7 @@ class AppDatabase {
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       floors_count INTEGER NOT NULL,
+      basements_count INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )
     ''',

@@ -38,15 +38,22 @@ class _FakeBuildingsRepository implements BuildingsRepository {
   Future<Building> createBuilding({
     required String name,
     required int floorsCount,
+    int basementsCount = 0,
   }) async => throw UnimplementedError();
 }
 
 class _FakeFloorsRepository implements FloorsRepository {
-  @override
-  Future<List<Floor>> fetchFloors(String buildingId) async => const [
+  _FakeFloorsRepository({this.floors = _defaultFloors});
+
+  static const List<Floor> _defaultFloors = [
     Floor(id: 'f0', buildingId: 'b1', number: 0),
     Floor(id: 'f1', buildingId: 'b1', number: 1),
   ];
+
+  final List<Floor> floors;
+
+  @override
+  Future<List<Floor>> fetchFloors(String buildingId) async => floors;
 
   @override
   Future<Map<String, FloorMonthlySummary>> fetchMonthlySummaries({
@@ -84,11 +91,13 @@ class _FakeReportsRepository implements ReportsRepository {
       throw UnimplementedError();
 }
 
-Widget _wrap(Widget child) {
+Widget _wrap(Widget child, {List<Floor>? floors}) {
   return ProviderScope(
     overrides: [
       reportsRepositoryProvider.overrideWithValue(_FakeReportsRepository()),
-      floorsRepositoryProvider.overrideWithValue(_FakeFloorsRepository()),
+      floorsRepositoryProvider.overrideWithValue(
+        _FakeFloorsRepository(floors: floors ?? _FakeFloorsRepository._defaultFloors),
+      ),
     ],
     child: MaterialApp(
       locale: const Locale('ar'),
@@ -160,5 +169,24 @@ void main() {
     expect(find.text('الطابق الأرضي'), findsOneWidget);
     expect(find.text('الطابق 1'), findsOneWidget);
     expect(find.text(AppStrings.noWork), findsWidgets);
+  });
+
+  testWidgets('المجسّم: يعرض الأقبية أسفل منسوب الأرض', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        BuildingMassingScreen(building: _building),
+        floors: const [
+          Floor(id: 'b1', buildingId: 'b1', number: -1),
+          Floor(id: 'f0', buildingId: 'b1', number: 0),
+          Floor(id: 'f1', buildingId: 'b1', number: 1),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.basementLabel(1)), findsOneWidget);
+    expect(find.text(AppStrings.groundFloor), findsOneWidget);
+    expect(find.text('الطابق 1'), findsOneWidget);
+    expect(find.text(AppStrings.groundLine), findsOneWidget);
   });
 }

@@ -50,8 +50,12 @@ class BuildingCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${AppStrings.floorsLabel(building.floorsCount)}'
-                      ' · ${building.createdAt.fullDateAr}',
+                      [
+                        AppStrings.floorsLabel(building.floorsCount),
+                        if (building.basementsCount > 0)
+                          '${building.basementsCount} تحت الأرض',
+                        building.createdAt.fullDateAr,
+                      ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(

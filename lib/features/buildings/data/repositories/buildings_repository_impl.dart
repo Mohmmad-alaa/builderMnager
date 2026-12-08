@@ -15,5 +15,12 @@ class BuildingsRepositoryImpl implements BuildingsRepository {
   Future<Building> createBuilding({
     required String name,
     required int floorsCount,
-  }) => guardAsync(() => _local.create(name: name, floorsCount: floorsCount));
+    int basementsCount = 0,
+  }) => guardAsync(
+    () => _local.create(
+      name: name,
+      floorsCount: floorsCount,
+      basementsCount: basementsCount,
+    ),
+  );
 }

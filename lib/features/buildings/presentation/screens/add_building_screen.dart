@@ -20,6 +20,7 @@ class _AddBuildingScreenState extends ConsumerState<AddBuildingScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _floorsController = TextEditingController();
+  final _basementsController = TextEditingController();
 
   bool _isSaving = false;
 
@@ -27,6 +28,7 @@ class _AddBuildingScreenState extends ConsumerState<AddBuildingScreen> {
   void dispose() {
     _nameController.dispose();
     _floorsController.dispose();
+    _basementsController.dispose();
     super.dispose();
   }
 
@@ -42,6 +44,7 @@ class _AddBuildingScreenState extends ConsumerState<AddBuildingScreen> {
           .createBuilding(
             name: _nameController.text,
             floorsCount: int.parse(_floorsController.text),
+            basementsCount: int.tryParse(_basementsController.text) ?? 0,
           );
 
       // نُحدّث القائمة قبل الانتقال حتى تكون جاهزة عند الرجوع.
@@ -121,6 +124,27 @@ class _AddBuildingScreenState extends ConsumerState<AddBuildingScreen> {
                       if (floors == null) return AppStrings.invalidNumber;
                       if (floors < 1) return AppStrings.floorsMustBePositive;
                       if (floors > 100) return AppStrings.floorsTooMany;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _basementsController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    onFieldSubmitted: (_) => _save(),
+                    decoration: const InputDecoration(
+                      labelText: AppStrings.basementsCount,
+                      prefixIcon: Icon(Icons.layers_rounded),
+                      helperText: AppStrings.basementsHelper,
+                    ),
+                    validator: (value) {
+                      // الحقل اختياري: الفراغ يعني بلا أقبية.
+                      if (value == null || value.trim().isEmpty) return null;
+                      final basements = int.tryParse(value);
+                      if (basements == null) return AppStrings.invalidNumber;
+                      if (basements > 20) return AppStrings.basementsTooMany;
                       return null;
                     },
                   ),

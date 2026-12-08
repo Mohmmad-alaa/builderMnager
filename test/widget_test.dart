@@ -21,6 +21,7 @@ class _FakeBuildingsRepository implements BuildingsRepository {
   Future<Building> createBuilding({
     required String name,
     required int floorsCount,
+    int basementsCount = 0,
   }) async => throw UnimplementedError();
 }
 

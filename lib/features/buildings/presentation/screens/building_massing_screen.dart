@@ -112,13 +112,16 @@ class _FloorsStack extends StatelessWidget {
   Widget build(BuildContext context) {
     const spacing = 6.0;
     const minTileHeight = 74.0;
+    const groundLineHeight = 20.0;
 
     final ordered = floors.reversed.toList();
+    final hasBasements = ordered.any((floor) => floor.number < 0);
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final gaps = ordered.length - 1 + (hasBasements ? 1 : 0);
         final available =
-            constraints.maxHeight - spacing * (ordered.length - 1);
+            constraints.maxHeight - spacing * gaps - (hasBasements ? groundLineHeight : 0);
         final tileHeight = math.max(minTileHeight, available / ordered.length);
 
         return SingleChildScrollView(
@@ -154,12 +157,53 @@ class _FloorsStack extends StatelessWidget {
                       ),
                     ),
                   ),
+                  // خط منسوب الأرض: يفصل ما فوق الأرض عن الأقبية.
+                  if (ordered[index].number == 0 &&
+                      index < ordered.length - 1 &&
+                      ordered[index + 1].number < 0) ...[
+                    const SizedBox(height: spacing),
+                    const SizedBox(
+                      height: groundLineHeight,
+                      child: _GroundLine(),
+                    ),
+                  ],
                 ],
               ],
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// فاصل «منسوب الأرض» بين الطابق الأرضي وأول قبو.
+class _GroundLine extends StatelessWidget {
+  const _GroundLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.55);
+
+    return Row(
+      children: [
+        Expanded(child: Container(height: 1.5, color: color)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Icon(Icons.vertical_align_center_rounded, size: 14, color: color),
+              const SizedBox(width: 4),
+              Text(
+                AppStrings.groundLine,
+                style: theme.textTheme.labelSmall?.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: Container(height: 1.5, color: color)),
+      ],
     );
   }
 }

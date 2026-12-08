@@ -23,7 +23,13 @@ class FloorMassingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final percent = summary.avgProgress;
-    final background = AppColors.progressColor(percent);
+    final isBasement = floor.number < 0;
+
+    // الأقبية أغمق قليلاً لتبدو تحت منسوب الأرض.
+    final base = AppColors.progressColor(percent);
+    final background = isBasement
+        ? Color.alphaBlend(Colors.black.withValues(alpha: 0.16), base)
+        : base;
     final foreground = AppColors.onProgressColor(percent);
     final subtle = foreground.withValues(alpha: 0.78);
 
@@ -60,9 +66,7 @@ class FloorMassingTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      floor.number == 0
-                          ? AppStrings.groundFloor
-                          : AppStrings.floorNumber(floor.number),
+                      AppStrings.floorLabel(floor.number),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(

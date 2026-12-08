@@ -59,9 +59,43 @@ class AppStrings {
     return '$count $many';
   }
 
-  // الطوابق
+  // الطوابق والأقبية
   static const String groundFloor = 'الطابق الأرضي';
+  static const String groundLine = 'منسوب الأرض';
   static String floorNumber(int number) => 'الطابق $number';
+
+  static const String basementsCount = 'عدد الأقبية (تحت الأرض)';
+  static const String basementsHelper =
+      'الأقبية تُرقَّم -1، -2… وتظهر أسفل منسوب الأرض. اتركه 0 إن لم يكن هناك قبو.';
+  static const String basementsTooMany = 'الحد الأقصى 20 قبو';
+
+  static const List<String> _basementOrdinals = [
+    'الأول',
+    'الثاني',
+    'الثالث',
+    'الرابع',
+    'الخامس',
+    'السادس',
+    'السابع',
+    'الثامن',
+    'التاسع',
+    'العاشر',
+  ];
+
+  /// «القبو الأول»، «القبو الثاني»…
+  static String basementLabel(int index) {
+    if (index >= 1 && index <= _basementOrdinals.length) {
+      return 'القبو ${_basementOrdinals[index - 1]}';
+    }
+    return 'القبو $index';
+  }
+
+  /// اسم أي مستوى: قبو (سالب)، أرضي (0)، أو طابق.
+  static String floorLabel(int number) {
+    if (number > 0) return floorNumber(number);
+    if (number == 0) return groundFloor;
+    return basementLabel(-number);
+  }
 
   // الملخص الشهري
   static const String monthlySummary = 'ملخص الشهر';
@@ -100,7 +134,7 @@ class AppStrings {
   static const String highProgress = 'إنجاز عالٍ';
   static const String noFloors = 'لا توجد طوابق لهذه العمارة';
   static const String floorsHelper =
-      'يُنشأ الطابق الأرضي (0) تلقائياً، ثم 1، 2… حتى آخر طابق.';
+      'الطوابق تُرقَّم 0 للأرضي ثم 1، 2… حتى آخر طابق.';
   static const String floorsTooMany = 'الحد الأقصى 100 طابق';
   static const String removePhoto = 'حذف الصورة';
 

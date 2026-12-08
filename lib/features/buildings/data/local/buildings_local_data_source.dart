@@ -6,8 +6,8 @@ import '../models/building_model.dart';
 
 /// العمارات في SQLite.
 ///
-/// إنشاء العمارة يُنشئ طوابقها في نفس المعاملة (بديل الـ Trigger
-/// الذي كان على الخادم): من 0 (الأرضي) إلى floors_count - 1.
+/// إنشاء العمارة يُنشئ مستوياتها في نفس المعاملة:
+/// الأقبية بأرقام سالبة (-1، -2…)، ثم الأرضي (0)، ثم الطوابق (1…).
 class BuildingsLocalDataSource {
   BuildingsLocalDataSource(this._database);
 
@@ -22,6 +22,7 @@ class BuildingsLocalDataSource {
   Future<BuildingModel> create({
     required String name,
     required int floorsCount,
+    int basementsCount = 0,
   }) async {
     final db = (await _database).db;
     const uuid = Uuid();
@@ -30,6 +31,7 @@ class BuildingsLocalDataSource {
       id: uuid.v4(),
       name: name.trim(),
       floorsCount: floorsCount,
+      basementsCount: basementsCount,
       createdAt: DateTime.now(),
     );
 
@@ -37,7 +39,8 @@ class BuildingsLocalDataSource {
       await txn.insert('buildings', _toRow(building));
 
       final batch = txn.batch();
-      for (var number = 0; number < floorsCount; number++) {
+      // من أعمق قبو إلى آخر طابق فوق الأرض.
+      for (var number = -basementsCount; number <= floorsCount - 1; number++) {
         batch.insert('floors', {
           'id': uuid.v4(),
           'building_id': building.id,
@@ -54,6 +57,7 @@ class BuildingsLocalDataSource {
     'id': building.id,
     'name': building.name,
     'floors_count': building.floorsCount,
+    'basements_count': building.basementsCount,
     'created_at': building.createdAt.toIso8601String(),
   };
 
@@ -61,6 +65,7 @@ class BuildingsLocalDataSource {
     id: row['id']! as String,
     name: row['name']! as String,
     floorsCount: (row['floors_count']! as num).toInt(),
+    basementsCount: (row['basements_count'] as num?)?.toInt() ?? 0,
     createdAt: DateTime.parse(row['created_at']! as String),
   );
 }

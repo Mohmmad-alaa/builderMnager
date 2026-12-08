@@ -1,3 +1,4 @@
+import 'package:build_reports/core/constants/app_strings.dart';
 import 'package:build_reports/core/database/app_database.dart';
 import 'package:build_reports/core/utils/month_range.dart';
 import 'package:build_reports/features/buildings/data/local/buildings_local_data_source.dart';
@@ -207,6 +208,57 @@ void main() {
       );
 
       expect(summaries.containsKey(floor0), isFalse);
+    });
+  });
+
+  group('الأقبية', () {
+    test('إنشاء عمارة بأقبية: مستويات سالبة ثم الأرضي ثم الطوابق', () async {
+      final building = await buildings.create(
+        name: 'عمارة بأقبية',
+        floorsCount: 3,
+        basementsCount: 2,
+      );
+
+      expect(building.basementsCount, 2);
+      expect(building.totalLevels, 5);
+
+      final levels = await floors.fetchByBuilding(building.id);
+      expect(levels.map((floor) => floor.number), [-2, -1, 0, 1, 2]);
+    });
+
+    test('تسمية المستويات: قبو سالب وأرضي وطابق', () {
+      expect(AppStrings.floorLabel(-1), 'القبو الأول');
+      expect(AppStrings.floorLabel(-2), 'القبو الثاني');
+      expect(AppStrings.floorLabel(-11), 'القبو 11');
+      expect(AppStrings.floorLabel(0), AppStrings.groundFloor);
+      expect(AppStrings.floorLabel(3), 'الطابق 3');
+    });
+
+    test('تقرير في القبو يدخل في الملخص الشهري', () async {
+      final building = await buildings.create(
+        name: 'عمارة بأقبية',
+        floorsCount: 2,
+        basementsCount: 1,
+      );
+      final levels = await floors.fetchByBuilding(building.id);
+      final basement = levels.firstWhere((floor) => floor.number == -1);
+
+      await reports.save(
+        input(
+          floorId: basement.id,
+          progress: 30,
+          workers: {Trade.builder: 2},
+        ),
+      );
+
+      final summaries = await floors.fetchMonthlySummaries(
+        buildingId: building.id,
+        month: MonthRange(DateTime(2026, 11)),
+      );
+
+      expect(summaries[basement.id]!.floorNumber, -1);
+      expect(summaries[basement.id]!.avgProgress, 30);
+      expect(summaries[basement.id]!.totalWorkers, 2);
     });
   });
 }

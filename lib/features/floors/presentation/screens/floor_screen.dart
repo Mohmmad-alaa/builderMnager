@@ -39,11 +39,7 @@ class FloorScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              floor.number == 0
-                  ? AppStrings.groundFloor
-                  : AppStrings.floorNumber(floor.number),
-            ),
+            Text(AppStrings.floorLabel(floor.number)),
             Text(
               buildingName,
               style: theme.textTheme.bodySmall?.copyWith(
