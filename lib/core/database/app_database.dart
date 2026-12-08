@@ -1,9 +1,10 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
-/// قاعدة البيانات المحلية (SQLite) — مصدر الحقيقة داخل التطبيق.
-///
-/// كل قراءة تمرّ من هنا، وكل كتابة تُحفظ هنا أولاً ثم تُزامن.
+/// قاعدة البيانات المحلية (SQLite) — مصدر الحقيقة الوحيد في التطبيق.
 class AppDatabase {
   AppDatabase._(this.db);
 
@@ -18,7 +19,7 @@ class AppDatabase {
     String? path,
   }) async {
     final dbFactory = factory ?? databaseFactory;
-    final dbPath = path ?? p.join(await dbFactory.getDatabasesPath(), fileName);
+    final dbPath = path ?? await _defaultPath(dbFactory);
 
     final db = await dbFactory.openDatabase(
       dbPath,
@@ -34,6 +35,25 @@ class AppDatabase {
     );
 
     return AppDatabase._(db);
+  }
+
+  /// مسار الملف الدائم.
+  ///
+  /// على أندرويد/iOS تُستخدم حاوية التطبيق المعتادة، وعلى سطح المكتب
+  /// نضع الملف في مجلد دعم التطبيق (`%APPDATA%` على ويندوز) لأن
+  /// `getDatabasesPath()` هناك يعيد مساراً نسبياً لمجلد التشغيل
+  /// قد يُمسح مع البناء.
+  static Future<String> _defaultPath(DatabaseFactory factory) async {
+    if (Platform.isAndroid || Platform.isIOS) {
+      return p.join(await factory.getDatabasesPath(), fileName);
+    }
+
+    final support = await getApplicationSupportDirectory();
+    final directory = Directory(p.join(support.path, 'databases'));
+    if (!directory.existsSync()) {
+      await directory.create(recursive: true);
+    }
+    return p.join(directory.path, fileName);
   }
 
   static const List<String> _schema = [
@@ -62,9 +82,7 @@ class AppDatabase {
       progress_percent INTEGER NOT NULL DEFAULT 0,
       workers_count INTEGER NOT NULL DEFAULT 0,
       notes TEXT,
-      updated_at TEXT,
-      -- synced: مطابق للخادم | pending: تعديل محلي لم يُرفع | deleted: حُذف محلياً
-      sync_state TEXT NOT NULL DEFAULT 'synced'
+      updated_at TEXT
     )
     ''',
     'CREATE UNIQUE INDEX reports_floor_date_idx ON reports (floor_id, report_date)',

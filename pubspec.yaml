@@ -17,24 +17,16 @@ dependencies:
   # إدارة الحالة
   flutter_riverpod: ^3.5.0
 
-  # الخادم والمصادقة
-  supabase_flutter: ^2.18.3
-
-  # التخزين المحلي (offline-first)
+  # التخزين المحلي (كل البيانات على الجهاز)
   sqflite: ^2.4.6
   # نفس واجهة sqflite على ويندوز/لينكس (للتجربة على سطح المكتب)
   sqflite_common_ffi: ^2.4.7
   path: ^1.9.1
   path_provider: ^2.1.6
 
-  # الشبكة
-  connectivity_plus: ^7.3.2
-  http: ^1.6.0
-
   # الأدوات
   intl: ^0.20.3
   uuid: ^4.6.0
-  collection: ^1.19.1
 
   # اختيار الصور
   image_picker: ^1.2.4

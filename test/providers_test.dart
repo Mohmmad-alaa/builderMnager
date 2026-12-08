@@ -14,7 +14,7 @@ class _FakeBuildingsRepository implements BuildingsRepository {
   @override
   Future<List<Building>> fetchBuildings() async {
     if (fail) {
-      throw const AppFailure('تعذّر التحميل', kind: FailureKind.network);
+      throw const AppFailure('تعذّر التحميل');
     }
     return [
       Building(

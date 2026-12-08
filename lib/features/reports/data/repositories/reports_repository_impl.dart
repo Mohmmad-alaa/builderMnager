@@ -1,20 +1,15 @@
 import '../../../../core/error/guard.dart';
-import '../../../../core/sync/sync_service.dart';
 import '../../../../core/utils/month_range.dart';
 import '../../domain/entities/daily_report.dart';
 import '../../domain/entities/report_input.dart';
 import '../../domain/repositories/reports_repository.dart';
 import '../local/reports_local_data_source.dart';
 
-/// التقارير: كل قراءة وكتابة تمرّ من SQLite، والمزامنة تجري في الخلفية.
-///
-/// لا ننتظر الشبكة عند الحفظ: التقرير يُكتب محلياً فوراً بحالة `pending`
-/// ويظهر للمستخدم، ثم يُرفع عند أول فرصة.
+/// التقارير: قراءة وكتابة مباشرة في SQLite.
 class ReportsRepositoryImpl implements ReportsRepository {
-  ReportsRepositoryImpl(this._local, this._scheduler);
+  ReportsRepositoryImpl(this._local);
 
   final ReportsLocalDataSource _local;
-  final SyncScheduler _scheduler;
 
   @override
   Future<List<DailyReport>> fetchMonthReports({
@@ -29,18 +24,10 @@ class ReportsRepositoryImpl implements ReportsRepository {
   }) => guardAsync(() => _local.fetchOne(floorId: floorId, date: date));
 
   @override
-  Future<DailyReport> saveReport(ReportInput input) => guardAsync(() async {
-    final saved = await _local.save(input);
-    _scheduler.schedule();
-    return saved;
-  });
+  Future<DailyReport> saveReport(ReportInput input) =>
+      guardAsync(() => _local.save(input));
 
   @override
-  Future<void> deleteReport(String reportId) => guardAsync(() async {
-    await _local.markDeleted(reportId);
-    _scheduler.schedule();
-  });
-
-  @override
-  Stream<int> watchPendingSyncCount() => _local.watchPendingCount();
+  Future<void> deleteReport(String reportId) =>
+      guardAsync(() => _local.delete(reportId));
 }

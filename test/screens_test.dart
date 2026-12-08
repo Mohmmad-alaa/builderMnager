@@ -65,9 +65,6 @@ class _FakeFloorsRepository implements FloorsRepository {
 
 class _FakeReportsRepository implements ReportsRepository {
   @override
-  Stream<int> watchPendingSyncCount() => Stream<int>.value(0);
-
-  @override
   Future<void> deleteReport(String reportId) async {}
 
   @override

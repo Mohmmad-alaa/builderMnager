@@ -15,12 +15,8 @@ abstract interface class ReportsRepository {
     required DateTime date,
   });
 
-  /// إضافة أو تعديل تقرير. يعيد الحالة النهائية كما حُفظت في الخادم
-  /// (بما فيها `workers_count` الذي يحسبه الـ Trigger).
+  /// إضافة أو تعديل تقرير. يعيد الحالة النهائية كما حُفظت.
   Future<DailyReport> saveReport(ReportInput input);
 
   Future<void> deleteReport(String reportId);
-
-  /// عدد التقارير المحفوظة محلياً ولم تُزامن بعد — لمؤشر «غير مزامن».
-  Stream<int> watchPendingSyncCount();
 }
