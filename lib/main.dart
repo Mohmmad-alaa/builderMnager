@@ -6,9 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/database/database_factory_setup.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // اختيار تنفيذ SQLite حسب المنصة (أندرويد أو ويندوز).
+  configureDatabaseFactory();
 
   // تهيئة صيغ التاريخ العربية (تُستخدم في الملخصات والتقارير).
   Intl.defaultLocale = 'ar';
