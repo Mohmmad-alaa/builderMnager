@@ -140,6 +140,7 @@ class AppStrings {
 
   // رسائل التحقق
   static const String requiredField = 'هذا الحقل مطلوب';
+  static const String fillRequiredFields = 'أكمل الحقول المطلوبة أولاً';
   static const String invalidNumber = 'أدخل رقماً صحيحاً';
   static const String floorsMustBePositive = 'عدد الطوابق يجب أن يكون 1 على الأقل';
 }

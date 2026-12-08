@@ -38,6 +38,8 @@ class DailyReportScreen extends ConsumerStatefulWidget {
 
 class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
+  final _workDoneFocus = FocusNode();
   final _picker = ImagePicker();
   final _photoStore = const PhotoStore();
 
@@ -73,6 +75,8 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
   void dispose() {
     _workDoneController.dispose();
     _notesController.dispose();
+    _scrollController.dispose();
+    _workDoneFocus.dispose();
     super.dispose();
   }
 
@@ -81,7 +85,23 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
 
   Future<void> _save() async {
     if (_isSaving) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      // بدون هذا كان الزر يبدو «ميتاً»: رسالة الخطأ قد تكون خارج الشاشة.
+      if (_scrollController.hasClients) {
+        await _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+      _workDoneFocus.requestFocus();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.fillRequiredFields)),
+      );
+      return;
+    }
 
     setState(() => _isSaving = true);
 
@@ -225,6 +245,7 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
             _SectionCard(
@@ -252,6 +273,7 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
               title: AppStrings.workDone,
               child: TextFormField(
                 controller: _workDoneController,
+                focusNode: _workDoneFocus,
                 maxLines: 4,
                 minLines: 3,
                 textInputAction: TextInputAction.newline,
@@ -365,18 +387,24 @@ class _DailyReportScreenState extends ConsumerState<DailyReportScreen> {
             color: AppColors.surface,
             border: Border(top: BorderSide(color: AppColors.border)),
           ),
+          // heightFactor: 1 ضروري — بدونه يتمدّد Center لارتفاع الشاشة
+          // كاملاً ويسحق نموذج التقرير إلى ارتفاع صفر.
           child: Center(
+            heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
-              child: FilledButton(
-                onPressed: _isSaving ? null : _save,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
-                      )
-                    : const Text(AppStrings.save),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _isSaving ? null : _save,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : const Text(AppStrings.save),
+                ),
               ),
             ),
           ),
