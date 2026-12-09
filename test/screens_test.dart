@@ -8,6 +8,7 @@ import 'package:build_reports/features/floors/domain/entities/floor.dart';
 import 'package:build_reports/features/floors/domain/entities/floor_monthly_summary.dart';
 import 'package:build_reports/features/floors/domain/repositories/floors_repository.dart';
 import 'package:build_reports/features/floors/presentation/providers/floors_providers.dart';
+import 'package:build_reports/features/floors/presentation/widgets/isometric_building.dart';
 import 'package:build_reports/features/home/presentation/screens/home_screen.dart';
 import 'package:build_reports/features/reports/domain/entities/daily_report.dart';
 import 'package:build_reports/features/reports/domain/entities/report_input.dart';
@@ -141,21 +142,20 @@ void main() {
 
     // الاسم في الشريط الجانبي وفي عنوان المجسّم.
     expect(find.text('عمارة الشمال'), findsWidgets);
-    expect(find.text(AppStrings.groundFloor), findsOneWidget);
+    expect(find.byType(IsometricBuilding), findsOneWidget);
   });
 
-  testWidgets('المجسّم: يعرض نسبة الإنجاز والطوابق', (tester) async {
+  testWidgets('المجسّم: يعرض نسبة إنجاز كل طابق', (tester) async {
     await tester.pumpWidget(_wrap(BuildingMassingView(building: _building)));
     await tester.pumpAndSettle();
 
     // الطابق الأرضي له ملخص 60%، والطابق الأول بلا عمل.
     expect(find.text('60%'), findsOneWidget);
-    expect(find.text('الطابق الأرضي'), findsOneWidget);
-    expect(find.text('الطابق 1'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
     expect(find.text(AppStrings.noWork), findsWidgets);
   });
 
-  testWidgets('المجسّم: يعرض الأقبية أسفل منسوب الأرض', (tester) async {
+  testWidgets('المجسّم: يرسم الأقبية أسفل منسوب الأرض', (tester) async {
     await tester.pumpWidget(
       _wrap(
         BuildingMassingView(building: _building),
@@ -168,9 +168,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.basementLabel(1)), findsOneWidget);
-    expect(find.text(AppStrings.groundFloor), findsOneWidget);
-    expect(find.text('الطابق 1'), findsOneWidget);
-    expect(find.text(AppStrings.groundLine), findsOneWidget);
+    // قبو + أرضي (60%) + أول بلا عمل.
+    expect(find.byType(IsometricBuilding), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2));
   });
 }

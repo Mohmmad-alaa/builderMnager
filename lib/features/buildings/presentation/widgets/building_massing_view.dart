@@ -11,7 +11,7 @@ import '../../../floors/domain/entities/floor.dart';
 import '../../../floors/domain/entities/floor_monthly_summary.dart';
 import '../../../floors/presentation/providers/floors_providers.dart';
 import '../../../floors/presentation/screens/floor_screen.dart';
-import '../../../floors/presentation/widgets/building_elevation.dart';
+import '../../../floors/presentation/widgets/isometric_building.dart';
 import '../../domain/entities/building.dart';
 import '../providers/building_month_provider.dart';
 
@@ -88,11 +88,9 @@ class BuildingMassingView extends ConsumerWidget {
                     summariesAsync.value ??
                     const <String, FloorMonthlySummary>{};
 
-                return BuildingElevation(
-                  floors: floors.reversed.toList(),
+                return IsometricBuilding(
+                  floors: floors,
                   summaries: summaries,
-                  month: month,
-                  buildingName: building.name,
                   onFloorTap: (floor) => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => FloorScreen(
