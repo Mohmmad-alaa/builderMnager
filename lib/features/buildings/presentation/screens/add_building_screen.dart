@@ -4,9 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/error/app_failure.dart';
-import '../../domain/entities/building.dart';
 import '../providers/buildings_providers.dart';
-import 'building_massing_screen.dart';
 
 /// إضافة عمارة: حقلان فقط (الاسم وعدد الطوابق).
 class AddBuildingScreen extends ConsumerStatefulWidget {
@@ -51,7 +49,8 @@ class _AddBuildingScreenState extends ConsumerState<AddBuildingScreen> {
       ref.invalidate(buildingsProvider);
 
       if (!mounted) return;
-      _goToMassing(building);
+      // نرجع العمارة الجديدة للشاشة الرئيسية لتحديدها في الشريط الجانبي.
+      Navigator.of(context).pop(building);
     } catch (error) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -59,16 +58,6 @@ class _AddBuildingScreenState extends ConsumerState<AddBuildingScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text(messageOf(error))));
     }
-  }
-
-  /// انتقال مباشر إلى المجسّم بعد الحفظ، مع استبدال شاشة الإضافة
-  /// حتى لا يعود المستخدم إليها بالزر الخلفي.
-  void _goToMassing(Building building) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => BuildingMassingScreen(building: building),
-      ),
-    );
   }
 
   @override

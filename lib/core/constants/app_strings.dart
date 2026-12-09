@@ -20,6 +20,7 @@ class AppStrings {
   static const String floorsCount = 'عدد الطوابق';
   static const String buildingsEmpty = 'لا توجد عمارات بعد';
   static const String buildingsEmptyHint = 'ابدأ بإضافة عمارة جديدة لمتابعة العمل فيها';
+  static const String noBuildingsInPanel = 'لا عمارات';
 
   /// صيغة الجمع العربية: «طابق واحد»، «طابقان»، «5 طوابق»، «12 طابقاً».
   static String floorsLabel(int count) => _arabicPlural(

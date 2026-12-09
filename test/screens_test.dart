@@ -3,12 +3,12 @@ import 'package:build_reports/core/utils/month_range.dart';
 import 'package:build_reports/features/buildings/domain/entities/building.dart';
 import 'package:build_reports/features/buildings/domain/repositories/buildings_repository.dart';
 import 'package:build_reports/features/buildings/presentation/providers/buildings_providers.dart';
-import 'package:build_reports/features/buildings/presentation/screens/building_massing_screen.dart';
-import 'package:build_reports/features/buildings/presentation/screens/buildings_list_screen.dart';
+import 'package:build_reports/features/buildings/presentation/widgets/building_massing_view.dart';
 import 'package:build_reports/features/floors/domain/entities/floor.dart';
 import 'package:build_reports/features/floors/domain/entities/floor_monthly_summary.dart';
 import 'package:build_reports/features/floors/domain/repositories/floors_repository.dart';
 import 'package:build_reports/features/floors/presentation/providers/floors_providers.dart';
+import 'package:build_reports/features/home/presentation/screens/home_screen.dart';
 import 'package:build_reports/features/reports/domain/entities/daily_report.dart';
 import 'package:build_reports/features/reports/domain/entities/report_input.dart';
 import 'package:build_reports/features/reports/domain/repositories/reports_repository.dart';
@@ -91,12 +91,21 @@ class _FakeReportsRepository implements ReportsRepository {
       throw UnimplementedError();
 }
 
-Widget _wrap(Widget child, {List<Floor>? floors}) {
+Widget _wrap(
+  Widget child, {
+  List<Building> buildings = const [],
+  List<Floor>? floors,
+}) {
   return ProviderScope(
     overrides: [
       reportsRepositoryProvider.overrideWithValue(_FakeReportsRepository()),
       floorsRepositoryProvider.overrideWithValue(
-        _FakeFloorsRepository(floors: floors ?? _FakeFloorsRepository._defaultFloors),
+        _FakeFloorsRepository(
+          floors: floors ?? _FakeFloorsRepository._defaultFloors,
+        ),
+      ),
+      buildingsRepositoryProvider.overrideWithValue(
+        _FakeBuildingsRepository(buildings),
       ),
     ],
     child: MaterialApp(
@@ -117,51 +126,26 @@ void main() {
     await initializeDateFormatting('ar');
   });
 
-  testWidgets('قائمة العمارات: حالة فارغة مع زر إضافة', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          reportsRepositoryProvider.overrideWithValue(_FakeReportsRepository()),
-          floorsRepositoryProvider.overrideWithValue(_FakeFloorsRepository()),
-          buildingsRepositoryProvider.overrideWithValue(
-            _FakeBuildingsRepository(const []),
-          ),
-        ],
-        child: const MaterialApp(home: BuildingsListScreen()),
-      ),
-    );
+  testWidgets('الشريط الجانبي: حالة فارغة مع زر إضافة', (tester) async {
+    await tester.pumpWidget(_wrap(const HomeScreen()));
     await tester.pumpAndSettle();
 
+    expect(find.text(AppStrings.buildingsTitle), findsOneWidget);
     expect(find.text(AppStrings.buildingsEmpty), findsOneWidget);
     expect(find.text(AppStrings.addBuilding), findsOneWidget);
   });
 
-  testWidgets('قائمة العمارات: تعرض العمارات وتنتقل للمجسّم', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          reportsRepositoryProvider.overrideWithValue(_FakeReportsRepository()),
-          floorsRepositoryProvider.overrideWithValue(_FakeFloorsRepository()),
-          buildingsRepositoryProvider.overrideWithValue(
-            _FakeBuildingsRepository([_building]),
-          ),
-        ],
-        child: const MaterialApp(home: BuildingsListScreen()),
-      ),
-    );
+  testWidgets('العمارة الأولى تُختار تلقائياً ويظهر مجسّمها', (tester) async {
+    await tester.pumpWidget(_wrap(const HomeScreen(), buildings: [_building]));
     await tester.pumpAndSettle();
 
-    expect(find.text('عمارة الشمال'), findsOneWidget);
-
-    await tester.tap(find.text('عمارة الشمال'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(BuildingMassingScreen), findsOneWidget);
+    // الاسم في الشريط الجانبي وفي عنوان المجسّم.
+    expect(find.text('عمارة الشمال'), findsWidgets);
     expect(find.text(AppStrings.groundFloor), findsOneWidget);
   });
 
   testWidgets('المجسّم: يعرض نسبة الإنجاز والطوابق', (tester) async {
-    await tester.pumpWidget(_wrap(BuildingMassingScreen(building: _building)));
+    await tester.pumpWidget(_wrap(BuildingMassingView(building: _building)));
     await tester.pumpAndSettle();
 
     // الطابق الأرضي له ملخص 60%، والطابق الأول بلا عمل.
@@ -174,7 +158,7 @@ void main() {
   testWidgets('المجسّم: يعرض الأقبية أسفل منسوب الأرض', (tester) async {
     await tester.pumpWidget(
       _wrap(
-        BuildingMassingScreen(building: _building),
+        BuildingMassingView(building: _building),
         floors: const [
           Floor(id: 'b1', buildingId: 'b1', number: -1),
           Floor(id: 'f0', buildingId: 'b1', number: 0),

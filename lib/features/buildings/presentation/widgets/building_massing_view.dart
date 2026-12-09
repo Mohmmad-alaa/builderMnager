@@ -18,9 +18,9 @@ import '../../../floors/presentation/widgets/floor_massing_tile.dart';
 import '../../domain/entities/building.dart';
 import '../providers/building_month_provider.dart';
 
-/// مجسّم العمارة: الطوابق فوق بعضها مع ملخص كل طابق للشهر المختار.
-class BuildingMassingScreen extends ConsumerWidget {
-  const BuildingMassingScreen({super.key, required this.building});
+/// مجسّم العمارة كجزء قابل للتضمين في المساحة الرئيسية (بلا Scaffold).
+class BuildingMassingView extends ConsumerWidget {
+  const BuildingMassingView({super.key, required this.building});
 
   final Building building;
 
@@ -32,63 +32,76 @@ class BuildingMassingScreen extends ConsumerWidget {
       floorSummariesProvider((buildingId: building.id, month: month)),
     );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(building.name)),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Column(
-          children: [
-            MonthSelector(
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(building.name, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: 2),
+          Text(
+            [
+              AppStrings.floorsLabel(building.floorsCount),
+              if (building.basementsCount > 0)
+                '${building.basementsCount} تحت الأرض',
+            ].join(' · '),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          MonthSelector(
               month: month,
               onPrevious: () =>
                   ref.read(buildingMonthProvider.notifier).previous(),
               onNext: () => ref.read(buildingMonthProvider.notifier).next(),
             ),
+          const SizedBox(height: 10),
+          const _ProgressLegend(),
+          if (summariesAsync.isLoading) ...[
+            const SizedBox(height: 8),
+            const LinearProgressIndicator(minHeight: 2),
+          ],
+          if (summariesAsync.hasError) ...[
             const SizedBox(height: 10),
-            const _ProgressLegend(),
-            if (summariesAsync.isLoading) ...[
-              const SizedBox(height: 8),
-              const LinearProgressIndicator(minHeight: 2),
-            ],
-            if (summariesAsync.hasError) ...[
-              const SizedBox(height: 10),
-              _InlineError(
-                message: messageOf(summariesAsync.error!),
-                onRetry: () => ref.invalidate(
-                  floorSummariesProvider((buildingId: building.id, month: month)),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Expanded(
-              child: AsyncView<List<Floor>>(
-                value: floorsAsync,
-                onRetry: () =>
-                    ref.invalidate(buildingFloorsProvider(building.id)),
-                builder: (context, floors) {
-                  if (floors.isEmpty) {
-                    return const AppEmptyView(
-                      icon: Icons.layers_clear_outlined,
-                      title: AppStrings.noFloors,
-                    );
-                  }
-
-                  // عند فشل الملخصات نعرض الطوابق رمادية بدل حجب الشاشة.
-                  final summaries =
-                      summariesAsync.value ??
-                      const <String, FloorMonthlySummary>{};
-
-                  return _FloorsStack(
-                    floors: floors,
-                    summaries: summaries,
-                    month: month,
-                    buildingName: building.name,
-                  );
-                },
+            _InlineError(
+              message: messageOf(summariesAsync.error!),
+              onRetry: () => ref.invalidate(
+                floorSummariesProvider((buildingId: building.id, month: month)),
               ),
             ),
           ],
-        ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: AsyncView<List<Floor>>(
+              value: floorsAsync,
+              onRetry: () =>
+                  ref.invalidate(buildingFloorsProvider(building.id)),
+              builder: (context, floors) {
+                if (floors.isEmpty) {
+                  return const AppEmptyView(
+                    icon: Icons.layers_clear_outlined,
+                    title: AppStrings.noFloors,
+                  );
+                }
+
+                // عند فشل الملخصات نعرض الطوابق رمادية بدل حجب الشاشة.
+                final summaries =
+                    summariesAsync.value ??
+                    const <String, FloorMonthlySummary>{};
+
+                return _FloorsStack(
+                  floors: floors,
+                  summaries: summaries,
+                  month: month,
+                  buildingName: building.name,
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

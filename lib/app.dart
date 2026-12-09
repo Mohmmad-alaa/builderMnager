@@ -3,7 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
-import 'features/buildings/presentation/screens/buildings_list_screen.dart';
+import 'features/home/presentation/screens/home_screen.dart';
 
 /// جذر التطبيق: عربي بالكامل واتجاه RTL.
 class BuildReportsApp extends StatelessWidget {
@@ -26,7 +26,7 @@ class BuildReportsApp extends StatelessWidget {
       ],
 
       theme: AppTheme.light(),
-      home: const BuildingsListScreen(),
+      home: const HomeScreen(),
     );
   }
 }

@@ -72,7 +72,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('عمارة الشمال'), findsOneWidget);
-    expect(find.textContaining('3 طوابق'), findsOneWidget);
+    // الاسم يظهر في الشريط الجانبي وفي عنوان المجسّم معاً.
+    expect(find.text('عمارة الشمال'), findsWidgets);
+    expect(find.textContaining('3 طوابق'), findsWidgets);
   });
 }
