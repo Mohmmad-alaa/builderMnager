@@ -1,12 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/error/app_failure.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/month_range.dart';
 import '../../../../core/widgets/app_empty_view.dart';
 import '../../../../core/widgets/async_view.dart';
 import '../../../../core/widgets/month_selector.dart';
@@ -14,7 +11,7 @@ import '../../../floors/domain/entities/floor.dart';
 import '../../../floors/domain/entities/floor_monthly_summary.dart';
 import '../../../floors/presentation/providers/floors_providers.dart';
 import '../../../floors/presentation/screens/floor_screen.dart';
-import '../../../floors/presentation/widgets/floor_massing_tile.dart';
+import '../../../floors/presentation/widgets/building_elevation.dart';
 import '../../domain/entities/building.dart';
 import '../providers/building_month_provider.dart';
 
@@ -26,13 +23,12 @@ class BuildingMassingView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final month = ref.watch(buildingMonthProvider);
     final floorsAsync = ref.watch(buildingFloorsProvider(building.id));
     final summariesAsync = ref.watch(
       floorSummariesProvider((buildingId: building.id, month: month)),
     );
-
-    final theme = Theme.of(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -53,11 +49,11 @@ class BuildingMassingView extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           MonthSelector(
-              month: month,
-              onPrevious: () =>
-                  ref.read(buildingMonthProvider.notifier).previous(),
-              onNext: () => ref.read(buildingMonthProvider.notifier).next(),
-            ),
+            month: month,
+            onPrevious: () =>
+                ref.read(buildingMonthProvider.notifier).previous(),
+            onNext: () => ref.read(buildingMonthProvider.notifier).next(),
+          ),
           const SizedBox(height: 10),
           const _ProgressLegend(),
           if (summariesAsync.isLoading) ...[
@@ -92,131 +88,26 @@ class BuildingMassingView extends ConsumerWidget {
                     summariesAsync.value ??
                     const <String, FloorMonthlySummary>{};
 
-                return _FloorsStack(
-                  floors: floors,
+                return BuildingElevation(
+                  floors: floors.reversed.toList(),
                   summaries: summaries,
                   month: month,
                   buildingName: building.name,
+                  onFloorTap: (floor) => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FloorScreen(
+                        floor: floor,
+                        buildingName: building.name,
+                        month: month,
+                      ),
+                    ),
+                  ),
                 );
               },
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// الطوابق مرصوصة من الأعلى (آخر طابق) إلى الأسفل (الأرضي).
-class _FloorsStack extends StatelessWidget {
-  const _FloorsStack({
-    required this.floors,
-    required this.summaries,
-    required this.month,
-    required this.buildingName,
-  });
-
-  final List<Floor> floors;
-  final Map<String, FloorMonthlySummary> summaries;
-  final MonthRange month;
-  final String buildingName;
-
-  @override
-  Widget build(BuildContext context) {
-    const spacing = 6.0;
-    const minTileHeight = 74.0;
-    const groundLineHeight = 20.0;
-
-    final ordered = floors.reversed.toList();
-    final hasBasements = ordered.any((floor) => floor.number < 0);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final gaps = ordered.length - 1 + (hasBasements ? 1 : 0);
-        final available =
-            constraints.maxHeight - spacing * gaps - (hasBasements ? groundLineHeight : 0);
-        final tileHeight = math.max(minTileHeight, available / ordered.length);
-
-        return SingleChildScrollView(
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              children: [
-                for (var index = 0; index < ordered.length; index++) ...[
-                  if (index > 0) const SizedBox(height: spacing),
-                  SizedBox(
-                    height: tileHeight,
-                    child: FloorMassingTile(
-                      floor: ordered[index],
-                      summary:
-                          summaries[ordered[index].id] ??
-                          FloorMonthlySummary.empty(
-                            ordered[index].id,
-                            ordered[index].number,
-                          ),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => FloorScreen(
-                            floor: ordered[index],
-                            buildingName: buildingName,
-                            month: month,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // خط منسوب الأرض: يفصل ما فوق الأرض عن الأقبية.
-                  if (ordered[index].number == 0 &&
-                      index < ordered.length - 1 &&
-                      ordered[index + 1].number < 0) ...[
-                    const SizedBox(height: spacing),
-                    const SizedBox(
-                      height: groundLineHeight,
-                      child: _GroundLine(),
-                    ),
-                  ],
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// فاصل «منسوب الأرض» بين الطابق الأرضي وأول قبو.
-class _GroundLine extends StatelessWidget {
-  const _GroundLine();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.55);
-
-    return Row(
-      children: [
-        Expanded(child: Container(height: 1.5, color: color)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              Icon(Icons.vertical_align_center_rounded, size: 14, color: color),
-              const SizedBox(width: 4),
-              Text(
-                AppStrings.groundLine,
-                style: theme.textTheme.labelSmall?.copyWith(color: color),
-              ),
-            ],
-          ),
-        ),
-        Expanded(child: Container(height: 1.5, color: color)),
-      ],
     );
   }
 }
