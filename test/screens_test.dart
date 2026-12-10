@@ -145,13 +145,14 @@ void main() {
     expect(find.byType(IsometricBuilding), findsOneWidget);
   });
 
-  testWidgets('المجسّم: يعرض نسبة إنجاز كل طابق', (tester) async {
+  testWidgets('المجسّم: يعرض رقم كل طابق ونسبة إنجازه', (tester) async {
     await tester.pumpWidget(_wrap(BuildingMassingView(building: _building)));
     await tester.pumpAndSettle();
 
     // الطابق الأرضي له ملخص 60%، والطابق الأول بلا عمل.
+    expect(find.text('أرضي'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget);
     expect(find.text(AppStrings.noWork), findsWidgets);
   });
 
@@ -168,9 +169,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // قبو + أرضي (60%) + أول بلا عمل.
+    // قبو + أرضي (60%) + أول.
     expect(find.byType(IsometricBuilding), findsOneWidget);
+    expect(find.text('ق1'), findsOneWidget);
+    expect(find.text('أرضي'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(2));
   });
 }

@@ -134,6 +134,11 @@ class AppStrings {
   static const String noWork = 'لا يوجد عمل';
   static const String highProgress = 'إنجاز عالٍ';
   static const String noFloors = 'لا توجد طوابق لهذه العمارة';
+
+  /// ملاحظة أسفل المجسّم: الطابق قد يضم أكثر من شقة.
+  static const String floorMayHaveApartments =
+      'كل طابق قد يحتوي على عدة شقق، والنسبة المعروضة متوسط إنجازها.';
+
   static const String floorsHelper =
       'الطوابق تُرقَّم 0 للأرضي ثم 1، 2… حتى آخر طابق.';
   static const String floorsTooMany = 'الحد الأقصى 100 طابق';

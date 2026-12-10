@@ -379,7 +379,7 @@ class _IsoPainter extends CustomPainter {
       oldDelegate.layout.scale != layout.scale;
 }
 
-/// بطاقة نسبة الطابق على جانبه الأيسر، تفتح الطابق عند الضغط.
+/// بطاقة الطابق على جانبه الأيسر: رقم الطابق ثم نسبة إنجازه، تفتحه عند الضغط.
 class _FloorLabel extends StatelessWidget {
   const _FloorLabel({
     required this.position,
@@ -395,43 +395,74 @@ class _FloorLabel extends StatelessWidget {
   final VoidCallback onTap;
   final bool compact;
 
+  /// رقم مختصر يظهر على وجه المبنى: 3، أرضي، ق1…
+  String get _shortNumber {
+    if (floor.number > 0) return '${floor.number}';
+    if (floor.number == 0) return 'أرضي';
+    return 'ق${-floor.number}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final percent = summary.avgProgress;
     final background = AppColors.onProgressColor(percent);
     final foreground = AppColors.progressColor(percent);
+    final percentText = summary.hasWork ? '$percent%' : null;
 
     return Positioned(
       left: position.dx,
       top: position.dy,
       child: FractionalTranslation(
         translation: const Offset(-0.5, -0.5),
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 4 : 6,
-              vertical: compact ? 1 : 2,
-            ),
-            decoration: BoxDecoration(
-              color: background.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: foreground.withValues(alpha: 0.45)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.10),
-                  blurRadius: 3,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
-            child: Text(
-              summary.hasWork ? '$percent%' : '—',
-              style: TextStyle(
-                fontSize: compact ? 8.5 : 10,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                color: foreground,
+        child: Tooltip(
+          message: percentText == null
+              ? '${AppStrings.floorLabel(floor.number)} · ${AppStrings.noWork}'
+              : '${AppStrings.floorLabel(floor.number)} · $percentText',
+          waitDuration: const Duration(milliseconds: 350),
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 4 : 6,
+                vertical: compact ? 1 : 2,
+              ),
+              decoration: BoxDecoration(
+                color: background.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: foreground.withValues(alpha: 0.45)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.10),
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _shortNumber,
+                    style: TextStyle(
+                      fontSize: compact ? 9 : 10.5,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                      color: foreground,
+                    ),
+                  ),
+                  if (percentText != null) ...[
+                    SizedBox(width: compact ? 3 : 4),
+                    Text(
+                      percentText,
+                      style: TextStyle(
+                        fontSize: compact ? 8 : 9,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: foreground.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),

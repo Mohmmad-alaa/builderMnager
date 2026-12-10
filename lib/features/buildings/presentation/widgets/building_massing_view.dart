@@ -104,8 +104,37 @@ class BuildingMassingView extends ConsumerWidget {
               },
             ),
           ),
+          const SizedBox(height: 8),
+          const _ApartmentsNote(),
         ],
       ),
+    );
+  }
+}
+
+/// ملاحظة توضّح أن الطابق قد يضم أكثر من شقة، فالنسبة متوسط.
+class _ApartmentsNote extends StatelessWidget {
+  const _ApartmentsNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+
+    return Row(
+      children: [
+        Icon(Icons.info_outline_rounded, size: 14, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            AppStrings.floorMayHaveApartments,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              color: color,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
